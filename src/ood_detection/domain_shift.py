@@ -1,59 +1,67 @@
 import cv2
 import numpy as np
+import torch
+from torchvision import transforms
+from PIL import Image
+import sys
+from pathlib import Path
 
-# Reference statistics for the training distribution (APTOS-like).
-# These are dummy values; in practice, compute from your training set.
-REFERENCE_STATS = {
-    "mean_brightness": 120.0,
-    "std_brightness": 50.0,
-    "mean_saturation": 80.0,
-    "std_saturation": 30.0,
-    "mean_hue": 10.0,   # hue in degrees, but we'll use circular mean later
-    "std_hue": 20.0
-}
+sys.path.append(str(Path(__file__).parent.parent.parent))
+from src.grading.evidence_aware import EvidenceAwareFusion, CLINICAL_COLS
 
-def compute_image_statistics(img_bgr: np.ndarray) -> dict:
+DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+# Load OOD stats (reuse same mean)
+OOD_STATS_PATH = 'models/ood_stats.npz'
+try:
+    stats = np.load(OOD_STATS_PATH)
+    MEAN = stats['mean']
+    STATS_AVAILABLE = True
+except Exception as e:
+    STATS_AVAILABLE = False
+    MEAN = None
+    print(f"OOD stats not loaded for domain shift: {e}")
+
+# Load model
+try:
+    MODEL = EvidenceAwareFusion(len(CLINICAL_COLS)).to(DEVICE)
+    MODEL.load_state_dict(torch.load('models/grading_fusion.pth', map_location=DEVICE))
+    MODEL.eval()
+    MODEL_AVAILABLE = True
+except Exception as e:
+    MODEL_AVAILABLE = False
+    print(f"Model not loaded for domain shift: {e}")
+
+transform = transforms.Compose([
+    transforms.Resize((224, 224)),
+    transforms.ToTensor(),
+    transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+])
+
+def compute_domain_shift_score(img_bgr):
     """
-    Compute simple global statistics from an image.
-    Returns dict with mean brightness, std brightness, mean saturation, std saturation.
+    Compute domain shift score using Euclidean distance to in-distribution feature mean.
+    Returns score in [0,1].
     """
-    hsv = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2HSV)
-    gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
+    if not (STATS_AVAILABLE and MODEL_AVAILABLE):
+        # Fallback: simple image statistics difference
+        gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
+        return min(1.0, np.abs(np.mean(gray) - 100) / 100.0)
 
-    brightness = gray / 255.0 * 100  # scale to 0-100
-    saturation = hsv[:, :, 1] / 255.0 * 100
+    img_rgb = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
+    pil_img = Image.fromarray(img_rgb)
+    img_tensor = transform(pil_img).unsqueeze(0).to(DEVICE)
 
-    stats = {
-        "mean_brightness": float(np.mean(brightness)),
-        "std_brightness": float(np.std(brightness)),
-        "mean_saturation": float(np.mean(saturation)),
-        "std_saturation": float(np.std(saturation)),
-    }
-    return stats
+    with torch.no_grad():
+        features = MODEL.cnn(img_tensor).squeeze().cpu().numpy()
 
-def compute_domain_shift_score(img_bgr: np.ndarray) -> float:
-    """
-    Compute a domain shift score between the image and the reference distribution.
-    Returns a score in [0,1], where 0 = no shift, 1 = extreme shift.
-    Uses a simple distance measure (normalized absolute differences).
-    """
-    stats = compute_image_statistics(img_bgr)
+    distance = np.linalg.norm(features - MEAN)
+    # Normalize by average norm of training features? We can use a fixed scaling.
+    # For simplicity, map to [0,1] using exponential
+    score = 1.0 - np.exp(-distance)
+    return float(score)
 
-    # Compute normalized differences for each feature
-    diff_mean_bright = abs(stats["mean_brightness"] - REFERENCE_STATS["mean_brightness"]) / 100.0
-    diff_std_bright = abs(stats["std_brightness"] - REFERENCE_STATS["std_brightness"]) / 100.0
-    diff_mean_sat = abs(stats["mean_saturation"] - REFERENCE_STATS["mean_saturation"]) / 100.0
-    diff_std_sat = abs(stats["std_saturation"] - REFERENCE_STATS["std_saturation"]) / 100.0
-
-    # Weighted average (weights can be adjusted)
-    score = (0.3 * diff_mean_bright + 0.2 * diff_std_bright +
-             0.3 * diff_mean_sat + 0.2 * diff_std_sat)
-    # Cap at 1.0
-    score = min(score, 1.0)
-    return score
-
-def domain_shift_level(score: float) -> str:
-    """Map score to LOW/MEDIUM/HIGH."""
+def domain_shift_level(score):
     if score < 0.3:
         return "LOW"
     elif score < 0.6:

@@ -1,52 +1,72 @@
+import cv2
 import numpy as np
+import torch
+from torchvision import transforms
+from PIL import Image
+import sys
+from pathlib import Path
 
-def compute_ood_score(clinical_features: dict) -> float:
+sys.path.append(str(Path(__file__).parent.parent.parent))
+from src.grading.evidence_aware import EvidenceAwareFusion, CLINICAL_COLS
+
+DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+# Load OOD stats if available
+OOD_STATS_PATH = 'models/ood_stats.npz'
+try:
+    stats = np.load(OOD_STATS_PATH)
+    MEAN = stats['mean']
+    INV_COV = stats['inv_cov']
+    OOD_AVAILABLE = True
+    print("OOD stats loaded.")
+except Exception as e:
+    OOD_AVAILABLE = False
+    MEAN = None
+    INV_COV = None
+    print(f"OOD stats not loaded: {e}")
+
+# Load grading model for feature extraction
+try:
+    MODEL = EvidenceAwareFusion(len(CLINICAL_COLS)).to(DEVICE)
+    MODEL.load_state_dict(torch.load('models/grading_fusion.pth', map_location=DEVICE))
+    MODEL.eval()
+    MODEL_AVAILABLE = True
+except Exception as e:
+    MODEL_AVAILABLE = False
+    print(f"Grading model not loaded for OOD: {e}")
+
+transform = transforms.Compose([
+    transforms.Resize((224, 224)),
+    transforms.ToTensor(),
+    transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+])
+
+def compute_ood_score(img_bgr):
     """
-    Placeholder OOD score based on clinical feature statistics.
-    Returns a score between 0 (in-distribution) and 1 (very OOD).
-    We use simple thresholds on lesion counts and vessel density.
-    This will be replaced with a real OOD detector later.
+    Compute OOD score using Mahalanobis distance on CNN features.
+    Returns a score in [0,1], higher means more OOD.
     """
-    # Extract features
-    ma_count = clinical_features.get("microaneurysms", 0)
-    he_count = clinical_features.get("hemorrhages", 0)
-    ex_count = clinical_features.get("exudates", 0)
-    density = clinical_features.get("density_per_million", 0)
-    vessel_density = clinical_features.get("vessel_density", 0)
+    if not (OOD_AVAILABLE and MODEL_AVAILABLE):
+        # Fallback: use simple intensity heuristic (old placeholder)
+        gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
+        return min(1.0, np.abs(np.mean(gray) - 100) / 100.0)
 
-    # Compute abnormality scores
-    score = 0.0
-    # Microaneurysms: normal range 0-50, >200 very abnormal
-    if ma_count > 200:
-        score += 0.4
-    elif ma_count > 100:
-        score += 0.2
-    # Hemorrhages: >50 very abnormal
-    if he_count > 50:
-        score += 0.3
-    elif he_count > 20:
-        score += 0.15
-    # Exudates: >30 very abnormal
-    if ex_count > 30:
-        score += 0.2
-    elif ex_count > 15:
-        score += 0.1
-    # Density > 600 very abnormal
-    if density > 600:
-        score += 0.4
-    elif density > 400:
-        score += 0.2
-    # Vessel density outside [0.05, 0.2]
-    if vessel_density < 0.03 or vessel_density > 0.25:
-        score += 0.3
-    elif vessel_density < 0.05 or vessel_density > 0.2:
-        score += 0.15
+    # Preprocess image
+    img_rgb = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
+    pil_img = Image.fromarray(img_rgb)
+    img_tensor = transform(pil_img).unsqueeze(0).to(DEVICE)
 
-    # Cap at 1.0
-    score = min(score, 1.0)
-    return score
+    with torch.no_grad():
+        features = MODEL.cnn(img_tensor).squeeze().cpu().numpy()
 
-def ood_level(score: float) -> str:
+    # Mahalanobis distance
+    diff = features - MEAN
+    mahal = np.sqrt(np.dot(np.dot(diff.T, INV_COV), diff))
+    # Convert to score: use a logistic function to map to [0,1]
+    score = 1.0 / (1.0 + np.exp(-mahal))
+    return float(score)
+
+def ood_level(score):
     if score < 0.3:
         return "LOW"
     elif score < 0.7:
