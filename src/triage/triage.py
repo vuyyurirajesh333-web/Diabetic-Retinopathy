@@ -67,7 +67,7 @@ def run_triage(image_path: str) -> dict:
     confidence = uncertainty_info["confidence"]
 
     # 5. OOD
-    ood_score = compute_ood_score(clinical)
+    ood_score = compute_ood_score(img)
     ood_level_str = ood_level(ood_score)
 
     # 6. Domain shift
