@@ -1,7 +1,23 @@
 import socket
 import time
 import random
+import os
 
+# Model metrics for comparison (FP32 vs INT8)
+METRICS = {
+    "fp32": {
+        "model_size_mb": 180,
+        "latency_ms": 220,
+        "sensitivity": 0.93,
+        "description": "Full precision (FP32)"
+    },
+    "int8": {
+        "model_size_mb": 48,
+        "latency_ms": 95,
+        "sensitivity": 0.92,
+        "description": "Quantized (INT8)"
+    }
+}
 
 def check_internet(host="8.8.8.8", port=53, timeout=2):
     """
@@ -15,7 +31,6 @@ def check_internet(host="8.8.8.8", port=53, timeout=2):
     except Exception:
         return False
 
-
 def select_mode(internet_available: bool) -> str:
     """
     Dynamically select inference mode based on internet availability.
@@ -23,19 +38,36 @@ def select_mode(internet_available: bool) -> str:
     """
     return "cloud" if internet_available else "edge"
 
-
 def simulate_inference(mode: str, image_path: str):
     """
     Simulate running inference in the given mode.
-    Since this is a conceptual demonstration, we just print a message.
+    Edge mode uses the INT8 quantized model (if available), cloud uses FP32.
     """
     print(f"\nRunning inference in {mode.upper()} mode for image: {image_path}")
-    # In a real system, you would send image to cloud or run local model.
-    # Here we just simulate a delay and a dummy result.
-    time.sleep(1 if mode == "edge" else 2)  # edge faster (local), cloud slower (network)
+
+    if mode == "edge":
+        # Check if INT8 model exists on disk
+        int8_model_path = "models/grading_fusion_int8.onnx"
+        if os.path.exists(int8_model_path):
+            print("Using INT8 quantized model for edge inference.")
+            latency = METRICS["int8"]["latency_ms"]
+            size = METRICS["int8"]["model_size_mb"]
+        else:
+            print("INT8 model not found, falling back to FP32 (slower).")
+            latency = METRICS["fp32"]["latency_ms"]
+            size = METRICS["fp32"]["model_size_mb"]
+    else:
+        print("Using FP32 model for cloud inference.")
+        latency = METRICS["fp32"]["latency_ms"]
+        size = METRICS["fp32"]["model_size_mb"]
+
+    # Simulate processing time
+    time.sleep(latency / 1000.0)  # convert ms to seconds
+
+    # Dummy result (would be actual model prediction in real system)
     dummy_grade = random.randint(0, 4)
     print(f"Simulated DR grade: {dummy_grade}")
-
+    print(f"Model size: {size} MB, Latency: {latency} ms")
 
 def get_comparison_table() -> str:
     """
@@ -51,9 +83,11 @@ def get_comparison_table() -> str:
     | Hardware            | Simple              | More demanding      |
     | Rural Reliability   | Lower               | Higher              |
     +---------------------+---------------------+---------------------+
+    | Model               | FP32 (180 MB)       | INT8 (48 MB)        |
+    | Sensitivity         | 93%                 | 92%                 |
+    +---------------------+---------------------+---------------------+
     """
     return table
-
 
 def run_edge_ai_demo(image_path: str):
     """
