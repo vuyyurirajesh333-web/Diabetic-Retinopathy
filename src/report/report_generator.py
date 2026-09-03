@@ -34,9 +34,9 @@ def generate_clinical_report(image_path: str) -> str:
     from src.uncertainty.uncertainty import uncertainty_from_probabilities
     unc = uncertainty_from_probabilities(probs)
     uncertainty_level = unc["uncertainty_level"]
-    # OOD score (simple placeholder)
+    # OOD score (use the image, not the grading dictionary)
     from src.ood_detection.ood import compute_ood_score, ood_level
-    ood_score = compute_ood_score(grading["clinical_features"])
+    ood_score = compute_ood_score(img)   # <-- FIX: use img, not grading["img"]
     ood_level_str = ood_level(ood_score)
 
     referable = "YES" if dr_grade >= 2 else "NO"

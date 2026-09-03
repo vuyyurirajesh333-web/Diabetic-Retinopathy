@@ -31,7 +31,7 @@ def generate_trust_panel(image_path: str) -> str:
     uncertainty = unc_info["uncertainty_level"]
 
     clinical = grading["clinical_features"]
-    ood_score = compute_ood_score(clinical)
+    ood_score = compute_ood_score(img)
     ood_level_str = ood_level(ood_score)
 
     domain_score = compute_domain_shift_score(img)

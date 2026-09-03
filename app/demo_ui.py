@@ -4,8 +4,6 @@ from pathlib import Path
 # Add project root to sys.path so that `src` and `simulink` are importable
 sys.path.append(str(Path(__file__).parent.parent))
 
-
-
 import streamlit as st
 import cv2
 import numpy as np
@@ -26,6 +24,45 @@ from src.report.report_generator import generate_clinical_report
 from src.explainability.trust_panel import generate_trust_panel
 from simulink.rural_digital_twin import print_simulation_report
 from simulink.dynamic_allocation import run_dynamic_allocation_simulation
+
+import onnxruntime as ort
+
+def grade_with_onnx(img_bgr):
+    """Run grading using ONNX model if available, else fallback to PyTorch."""
+    try:
+        # Load session once
+        if not hasattr(grade_with_onnx, "session"):
+            grade_with_onnx.session = ort.InferenceSession("models/grading_fusion_int8.onnx")
+        session = grade_with_onnx.session
+
+        # Preprocess image
+        import cv2
+        import numpy as np
+        from PIL import Image
+        import torchvision.transforms as transforms
+
+        img_rgb = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
+        pil_img = Image.fromarray(img_rgb)
+        transform = transforms.Compose([
+            transforms.Resize((224, 224)),
+            transforms.ToTensor(),
+            transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+        ])
+        img_tensor = transform(pil_img).unsqueeze(0).numpy()
+        # Extract clinical features using existing function
+        from src.grading.evidence_aware import extract_clinical_features
+        clinical = extract_clinical_features(img_bgr).astype(np.float32).reshape(1, -1)
+
+        # Run ONNX inference
+        inputs = {"image": img_tensor, "clinical": clinical}
+        logits = session.run(None, inputs)[0][0]
+        probs = np.exp(logits) / np.sum(np.exp(logits))
+        grade = int(np.argmax(probs))
+        return grade, probs
+    except Exception as e:
+        print(f"ONNX inference failed: {e}, falling back to PyTorch")
+        from src.grading.evidence_aware import grade_with_evidence
+        return grade_with_evidence(img_bgr)
 
 # Page config
 st.set_page_config(page_title="RetinaScan AI", page_icon="🩺", layout="wide")
@@ -149,14 +186,32 @@ st.markdown("""
         font-weight: 700;
     }
 
-    /* Footer */
-    .footer {
-        text-align: center;
-        margin-top: 3rem;
-        color: #6C757D;
-        font-size: 0.9rem;
-        border-top: 1px solid #E9ECEF;
-        padding-top: 1rem;
+    /* Trust panel */
+    .trust-panel {
+        background: #FFFFFF;
+        border: 1px solid #E0E0E0;
+        border-radius: 12px;
+        padding: 20px;
+        white-space: pre-line;
+        font-family: 'Segoe UI', sans-serif;
+        font-size: 0.95rem;
+        line-height: 1.6;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        color: #212529;
+    }
+
+    /* Report panel */
+    .report-panel {
+        background: #FFFFFF;
+        border: 1px solid #E0E0E0;
+        border-radius: 12px;
+        padding: 25px;
+        white-space: pre-line;
+        font-family: 'Segoe UI', sans-serif;
+        font-size: 0.95rem;
+        line-height: 1.6;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        color: #212529;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -209,8 +264,7 @@ with st.sidebar:
     st.markdown("---")
     st.markdown("### ℹ️ About")
     st.markdown("This system uses AI to screen for diabetic retinopathy. It evaluates image quality, detects lesions, grades severity, and provides a triage recommendation.")
-    st.markdown("---")
-    st.markdown("© 2024 RetinaScan AI")
+    # Removed the © 2024 RetinaScan AI line as requested
 
 # ---------- Main Tabs ----------
 tab1, tab2, tab3, tab4 = st.tabs(["🔍 Screening", "🧠 Explainability", "📋 Clinical Report", "🌍 Rural Deployment"])
@@ -257,7 +311,8 @@ if 'image_path' in st.session_state and st.session_state.image_path:
 
             st.markdown("---")
             st.subheader("Trust Panel")
-            st.text(trust_panel)
+            # Use styled container instead of plain text
+            st.markdown(f'<div class="trust-panel">{trust_panel}</div>', unsafe_allow_html=True)
 
     # Tab 2: Explainability
     with tab2:
@@ -284,7 +339,8 @@ if 'image_path' in st.session_state and st.session_state.image_path:
                 st.session_state['report_text'] = report_text
 
         if 'report_text' in st.session_state:
-            st.markdown(f"```\n{st.session_state.report_text}\n```")
+            # Use styled container instead of code block
+            st.markdown(f'<div class="report-panel">{st.session_state.report_text}</div>', unsafe_allow_html=True)
 
     # Tab 4: Rural Deployment
     with tab4:
@@ -326,5 +382,4 @@ if 'image_path' in st.session_state and st.session_state.image_path:
 else:
     st.info("👈 Please upload a fundus image from the sidebar to start the demo.")
 
-# Footer
-st.markdown('<div class="footer">AI-assisted screening — not a final diagnosis. Always consult a healthcare professional.</div>', unsafe_allow_html=True)
+# Footer removed as requested
