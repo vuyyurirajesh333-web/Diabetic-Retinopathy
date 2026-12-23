@@ -1,0 +1,52 @@
+{
+  "kind": "segmenter",
+  "arch": "resnet34",
+  "classes": [
+    "microaneurysms",
+    "hemorrhages",
+    "hard_exudates",
+    "soft_exudates",
+    "optic_disc"
+  ],
+  "input_size": 1280,
+  "thresholds": {
+    "microaneurysms": 0.392,
+    "hemorrhages": 0.467,
+    "hard_exudates": 0.635,
+    "soft_exudates": 0.004,
+    "optic_disc": 0.086
+  },
+  "training": {
+    "split": {
+      "val": [
+        "IDRiD_01",
+        "IDRiD_07",
+        "IDRiD_13",
+        "IDRiD_19",
+        "IDRiD_25",
+        "IDRiD_31",
+        "IDRiD_37",
+        "IDRiD_43",
+        "IDRiD_49"
+      ],
+      "test": "IDRiD official testing set (27 images)"
+    },
+    "healthy_photos_added": 300,
+    "best_epoch": 45,
+    "val_ap": {
+      "microaneurysms": 0.43497900274698964,
+      "hemorrhages": 0.6495071283229399,
+      "hard_exudates": 0.8805395941772765,
+      "soft_exudates": 0.505222850623537,
+      "optic_disc": 0.9463020384164587
+    }
+  },
+  "healthy_limits": {
+    "microaneurysms": 8,
+    "hemorrhages": 4,
+    "hard_exudates": 4,
+    "soft_exudates": 4
+  },
+  "macula_smallest_area": 0.00771,
+  "healthy_limits_from": "255 healthy validation photos, 98th percentile"
+}

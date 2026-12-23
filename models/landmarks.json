@@ -1,0 +1,18 @@
+{
+  "kind": "landmarks",
+  "arch": "resnet18",
+  "outputs": 4,
+  "input_size": 384,
+  "points": [
+    "optic_disc",
+    "fovea"
+  ],
+  "training": {
+    "data": "IDRiD part C, official training set",
+    "best_epoch": 40,
+    "val_error": {
+      "optic_disc": 0.017623677849769592,
+      "fovea": 0.03288823738694191
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "kind": "quality",
+  "arch": "resnet18",
+  "outputs": 1,
+  "input_size": 320,
+  "training": {
+    "data": "APTOS train split with artificial damage",
+    "best_epoch": 4,
+    "val_auc": 0.9996462994075515
+  }
+}

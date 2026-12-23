@@ -1,0 +1,112 @@
+{
+  "accuracy": 0.7781818181818182,
+  "cohen_kappa": 0.850265624679507,
+  "confusion_matrix": [
+    [
+      249,
+      6,
+      15,
+      0,
+      1
+    ],
+    [
+      5,
+      26,
+      20,
+      1,
+      4
+    ],
+    [
+      1,
+      9,
+      107,
+      25,
+      8
+    ],
+    [
+      1,
+      1,
+      2,
+      17,
+      8
+    ],
+    [
+      0,
+      2,
+      7,
+      6,
+      29
+    ]
+  ],
+  "classification_report": {
+    "0": {
+      "precision": 0.97265625,
+      "recall": 0.9188191881918819,
+      "f1-score": 0.9449715370018975,
+      "support": 271.0
+    },
+    "1": {
+      "precision": 0.5909090909090909,
+      "recall": 0.4642857142857143,
+      "f1-score": 0.52,
+      "support": 56.0
+    },
+    "2": {
+      "precision": 0.7086092715231788,
+      "recall": 0.7133333333333334,
+      "f1-score": 0.7109634551495017,
+      "support": 150.0
+    },
+    "3": {
+      "precision": 0.3469387755102041,
+      "recall": 0.5862068965517241,
+      "f1-score": 0.4358974358974359,
+      "support": 29.0
+    },
+    "4": {
+      "precision": 0.58,
+      "recall": 0.6590909090909091,
+      "f1-score": 0.6170212765957447,
+      "support": 44.0
+    },
+    "accuracy": 0.7781818181818182,
+    "macro avg": {
+      "precision": 0.6398226775884948,
+      "recall": 0.6683472082907126,
+      "f1-score": 0.645770740928916,
+      "support": 550.0
+    },
+    "weighted avg": {
+      "precision": 0.7973697601076033,
+      "recall": 0.7781818181818182,
+      "f1-score": 0.7848032120203234,
+      "support": 550.0
+    }
+  },
+  "referable_dr_metrics": {
+    "referable_definition": "grade >= 2 (moderate NPDR or worse)",
+    "confusion_matrix_binary": [
+      [
+        286,
+        41
+      ],
+      [
+        14,
+        209
+      ]
+    ],
+    "sensitivity": 0.9372197309417041,
+    "specificity": 0.8746177370030581
+  },
+  "metadata": {
+    "dataset": "APTOS 2019 processed test split (internal check \u2014 not external validation)",
+    "label_provenance": "Kaggle APTOS 2019 Blindness Detection competition labels",
+    "n_samples": 550,
+    "n_labels_total": 550,
+    "n_skipped": 0,
+    "model_version": "grading_fusion_v1",
+    "timestamp_utc": "2026-11-16T09:28:10Z",
+    "labels_csv": "data\\processed\\aptos\\test\\labels.csv",
+    "image_dir": "data\\processed\\aptos\\test"
+  }
+}

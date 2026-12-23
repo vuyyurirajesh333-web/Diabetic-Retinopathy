@@ -1,0 +1,293 @@
+\documentclass[11pt,a4paper]{article}
+
+% ---- Layout (handover-brief style) ----
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.08}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{graphicx}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  urlcolor=black,
+  pdftitle={RetinaScan AI --- New User Overview},
+  pdfauthor={RetinaScan AI}
+}
+
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.1em}{0.45em}
+\titlespacing*{\subsection}{0pt}{0.7em}{0.3em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small New User Overview}
+\fancyhead[R]{\small RetinaScan AI}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\setlist[itemize]{leftmargin=1.3em,itemsep=0.25em,topsep=0.35em}
+\setlist[enumerate]{leftmargin=1.4em,itemsep=0.25em,topsep=0.35em}
+
+\setlength{\parskip}{0.35em}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+% =========================================================
+\begin{center}
+  {\LARGE\bfseries RetinaScan AI}\\[0.45em]
+  {\large New User Overview --- What This Project Is and How to Use It}\\[0.55em]
+  {\normalsize Project Handover Guide}\\[0.25em]
+  {\small December 8, 2026}
+\end{center}
+
+\vspace{0.6em}
+\tableofcontents
+\newpage
+
+% =========================================================
+\section{What is this project?}
+
+\textbf{RetinaScan AI} is a local research website that helps people try an AI-assisted
+\textbf{diabetic retinopathy (DR)} screening workflow on still color fundus photographs
+(photos of the back of the eye).
+
+It can:
+\begin{itemize}
+  \item Check whether an uploaded fundus photo looks usable for screening.
+  \item Estimate a DR severity grade from \textbf{0 (No DR)} to \textbf{4 (Proliferative DR)}.
+  \item Show lesion / vessel / optic-disc overlays and a Grad-CAM heat map of where the model looked.
+  \item Suggest a clear next-step triage label (recapture, human review, refer, or routine follow-up).
+  \item Save the case, write a printable \textbf{PDF report}, and keep a simple history / audit trail.
+\end{itemize}
+
+\textbf{Important.}
+This is a research screening-support tool.
+It is \textbf{not} a medical device, \textbf{not} a diagnosis, and \textbf{not} a substitute for examination by a qualified clinician.
+AI outputs still need professional clinical interpretation before any care decision.
+
+\textbf{How you open it.}
+\begin{itemize}
+  \item User interface: \texttt{http://127.0.0.1:8000}
+  \item Start command (from project root \texttt{dr-screening}): \texttt{python run\_website.py}
+\end{itemize}
+
+Everything runs on your machine (or local Docker).
+Screenings stay on the server you connected to.
+Do not type real patient information into a demo that has no access control.
+
+% =========================================================
+\section{What problem does it solve?}
+
+Diabetic retinopathy can damage vision if it is missed.
+Screening workflows need a fast first look at fundus photos: is the image good enough, how severe does DR look, and should this person be referred?
+
+This project keeps that first-pass workflow in one local website:
+upload one photo, get a grade, quality checks, visual overlays, a triage suggestion, and a PDF --- all with an explicit research disclaimer.
+
+% =========================================================
+\section{Tour of every feature (simple)}
+
+Use the left sidebar (or the menu button on a narrow window) to open each page.
+The sidebar foot reminds you: \emph{Not a medical device. Screening support only --- confirm all findings clinically.}
+
+\subsection{Dashboard \texttt{/} (Dashboard view)}
+
+\paragraph{What it is}
+The home clinical dashboard.
+
+\paragraph{What it does}
+Shows total screenings stored on this server, last screening time (UTC), how many cases were marked refer / review, and the model version / device (CPU or GPU).
+If locked evaluation metrics are present, a banner shows internal hold-out accuracy / kappa labeled \textbf{not clinical validation}.
+A short list of recent screenings appears underneath.
+
+\paragraph{When to use it}
+First screen when you open the app --- to confirm the backend is online and to jump into a new screening.
+
+\subsection{New Screening}
+
+\paragraph{What it is}
+A four-step wizard: Patient $\rightarrow$ Fundus image $\rightarrow$ AI analysis $\rightarrow$ Results.
+
+\paragraph{What it does}
+\begin{enumerate}
+  \item Collects Patient ID (required) and optional name, age, gender, date, laterality (OD/OS/Unknown), encounter ID, and notes.
+  \item Accepts one JPG/PNG fundus photo (or a bundled test sample).
+  \item Runs the screening pipeline: quality, lesions/anatomy, grading, uncertainty / OOD checks, Grad-CAM, triage, PDF.
+  \item Shows triage decision, grade, P(referable), confidence, quality, overlays, probability bars, and a PDF download.
+\end{enumerate}
+
+\paragraph{Useful controls}
+\begin{itemize}
+  \item Laterality --- right eye (OD), left eye (OS), or Unknown.
+  \item Encounter ID --- optional visit grouping for bilateral cases.
+  \item Bundled samples --- practice images by grade; invalid samples are on Test Samples.
+\end{itemize}
+
+\paragraph{What you should see}
+A screening ID like \texttt{RS-YYYYMMDD-\ldots}, a triage label with a short reason, five summary cards, and tabs for Overview / Lesions \& anatomy / Explainability / Probabilities.
+
+\subsection{History}
+
+\paragraph{What it is}
+Searchable record of past screenings on this server.
+
+\paragraph{What it does}
+Lets you find a case, reopen results, download the PDF, export a non-PHI CSV, or delete a record plus its artifact files.
+
+\paragraph{When to use it}
+After demos, when preparing a handoff, or when cleaning old practice runs.
+
+\subsection{Audit}
+
+\paragraph{What it is}
+An append-only activity log.
+
+\paragraph{What it does}
+Shows screen and delete events (screening id, patient id, time, grade, decision, client IP).
+It does \textbf{not} store patient names or clinical notes.
+
+\paragraph{When to use it}
+To prove what happened during a demo or to debug a failed / deleted run.
+
+\subsection{Monitoring}
+
+\paragraph{What it is}
+A local research drift view.
+
+\paragraph{What it does}
+Compares grade / decision distributions on the last 50 screenings versus the previous 50 (PSI-style research metric).
+It is \textbf{not} clinical surveillance.
+
+\paragraph{When to use it}
+Only when discussing research monitoring ideas --- not for patient care decisions.
+
+\subsection{Test Samples}
+
+\paragraph{What it is}
+A library of bundled fundus images for practice.
+
+\paragraph{What it does}
+Offers examples labeled \texttt{grade\_0} \ldots\ \texttt{grade\_4}, plus invalid files (blank, noise, tiny) that should fail or trigger \textbf{RECAPTURE}.
+
+\paragraph{When to use it}
+Your first hands-on session, before using any real clinic photos.
+
+\subsection{About}
+
+\paragraph{What it is}
+Project status and honesty page.
+
+\paragraph{What it does}
+Repeats the research disclaimer, shows whether grading / quality / segmentation models loaded, lets you paste an optional API key for protected routes, and displays locked hold-out numbers when \texttt{outputs/external\_metrics.json} is present.
+
+\paragraph{When to use it}
+When handing the project to someone new, or when the sidebar says the backend is degraded.
+
+% =========================================================
+\section{How to read the main result}
+
+After analysis, the important labels are:
+
+\begin{itemize}
+  \item \textbf{RECAPTURE} --- photo quality is too poor; take a better fundus image.
+  \item \textbf{HUMAN REVIEW} --- borderline quality, uncertainty, or mixed signals; a clinician should look.
+  \item \textbf{REFER TO OPHTHALMOLOGIST} --- referable-DR probability is high enough with supporting lesion evidence.
+  \item \textbf{ROUTINE FOLLOW-UP} --- referral rules did not fire for this image; this is \emph{not} a medical clearance.
+\end{itemize}
+
+\textbf{DR grades (0--4).}
+
+0 No DR; 1 Mild NPDR; 2 Moderate NPDR; 3 Severe NPDR; 4 Proliferative DR.
+Grade 2 or higher is treated as referable for screening flags.
+Live triage (by default) uses \textbf{P(referable)} = probability of grades 2--4, not the argmax grade alone.
+
+\textbf{Best input.}
+One clear color JPG/PNG of \textbf{one eye}, posterior-pole fundus view with the usual dark surround --- not a phone photo of a printout, not a collage, not blank/noise.
+
+% =========================================================
+\section{Suggested first session (15 minutes)}
+
+\begin{enumerate}
+  \item Open Dashboard --- confirm sidebar health says Online and a model version is shown.
+  \item Test Samples --- open a \texttt{grade\_0} or \texttt{grade\_2} image and run New Screening with Patient ID \texttt{DEMO-001}.
+  \item Results --- read triage label, grade, P(referable), and open Lesions / Explainability tabs.
+  \item Download PDF --- confirm the report opens and includes the disclaimer.
+  \item Test Samples --- try an invalid image; expect rejection or \textbf{RECAPTURE}.
+  \item History / Audit --- find the DEMO case and show the audit event.
+  \item About --- show model status and (if present) hold-out metrics banner.
+\end{enumerate}
+
+% =========================================================
+\section{Technologies we used (main stack)}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+\textbf{Layer} & \textbf{Technology} \\
+\midrule
+Frontend UI & HTML / CSS / JavaScript single-page clinical website \\
+Backend API & FastAPI (Python), Uvicorn \\
+Screening pipeline & \texttt{src/core/pipeline.py} (\texttt{run\_screening}) \\
+Grading model & EvidenceAwareFusion --- ResNet18 + clinical MLP, 5 classes \\
+Default checkpoint & \texttt{models/grading\_fusion.pth} (version string \texttt{grading\_fusion\_v1}) \\
+Segmentation & U-Nets (ResNet34 encoder) for lesions / vessels / optic disc \\
+Quality model & ResNet18 quality scorer (when checkpoint present) \\
+Explainability & Grad-CAM on ResNet18 layer 4 \\
+Safety checks & Predictive entropy; Mahalanobis OOD; domain-shift percentile \\
+Reports & ReportLab PDF \\
+Database & SQLite (\texttt{data/db/screenings.db}) \\
+Audit & Append-only JSONL \\
+Config & \texttt{configs/config.yaml}, \texttt{configs/splits.yaml} \\
+ML runtime & PyTorch (CPU or CUDA); optional ONNX (off by default) \\
+Container option & Docker Compose (CPU demo) \\
+Tests & pytest (engineering tests; not clinical validation) \\
+Default port & UI + API on \texttt{127.0.0.1:8000} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\vspace{0.5em}
+\textbf{In one sentence.}
+A browser website talks to a FastAPI backend; the backend runs a fundus screening pipeline (quality, clinical features, EvidenceAwareFusion grading, uncertainty/OOD, Grad-CAM, triage) and stores PDF / overlays / SQLite history --- all intended for local research demos.
+
+\textbf{Internal hold-out snapshot (not clinical validation).}
+
+On a locked APTOS stratified hold-out ($n=550$), the default grader reached about 79\% accuracy, quadratic $\kappa \approx 0.85$, referable sensitivity $\approx 0.88$, specificity $\approx 0.94$.
+
+% =========================================================
+\section{Where to read more}
+
+\begin{itemize}
+  \item Quick start: \texttt{QUICK\_START.md}
+  \item End-user steps: \texttt{END\_USER\_GUIDE.md}
+  \item Installation: \texttt{INSTALLATION\_AND\_SETUP\_GUIDE.md}
+  \item Developers: \texttt{DEVELOPER\_GUIDE.md}
+  \item Full manual: \texttt{PROJECT\_DOCUMENTATION\_AND\_USER\_MANUAL.md}
+  \item Evaluation numbers: \texttt{docs/EVALUATION\_SNAPSHOT.md}
+  \item Short audience brief: \texttt{docs/PROJECT\_OVERVIEW\_2PAGE.tex}
+  \item Builder/reviser handbook: \texttt{docs/PROJECT\_TECHNICAL\_REVIEW.tex}
+\end{itemize}
+
+\vspace{0.8em}
+\noindent{\footnotesize
+\textit{Disclaimer:}
+This report / application is generated by an AI-assisted diabetic retinopathy screening tool and is intended to support screening workflows only.
+It is NOT a medical diagnosis, NOT a substitute for examination by a qualified clinician, and has NOT been clinically validated or regulatory-approved for autonomous diagnosis.
+All findings require professional clinical interpretation.}
+
+\end{document}

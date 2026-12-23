@@ -1,0 +1,50 @@
+# RetinaScan AI runtime / pipeline configuration
+# Read once at start-up. Restart the website after a change.
+
+app:
+  name: RetinaScan AI
+  host: 127.0.0.1
+  port: 8000
+  # Local-only default. Do not deploy with open CORS in production.
+  cors_origins:
+    - "http://127.0.0.1:8000"
+    - "http://localhost:8000"
+
+uploads:
+  max_bytes: 20971520  # 20 MB
+  allowed_extensions: [".jpg", ".jpeg", ".png"]
+  min_resolution: 64
+  cleanup_temp_after_screen: true
+
+quality:
+  accept_threshold: 50
+  borderline_threshold: 40
+
+triage:
+  # null = use the threshold saved with the grading model (chosen on validation photos).
+  referable_probability_threshold: null
+
+grading:
+  # Name of the model package in models/ (<name>.pth and <name>.json).
+  grader_package: dr_grader
+  # Also grade the mirrored photo and average: none | hflip
+  tta: hflip
+  # Run the grader with ONNX Runtime on the CPU instead of PyTorch.
+  use_onnx: false
+
+paths:
+  models_dir: models
+  samples_dir: samples
+  uploads_dir: outputs/uploads
+  reports_dir: outputs/reports
+  artifacts_dir: outputs/screenings
+  db_path: data/db/screenings.db
+
+security:
+  # Research demo defaults — enable auth before any PHI deployment
+  require_api_key: false
+  api_key_env: RETINASCAN_API_KEY
+  # When true, patient_name and clinical_notes are Fernet-encrypted when RETINASCAN_PHI_KEY is set.
+  encrypt_phi: true
+  rate_limit_per_5min: 30
+

@@ -1,0 +1,208 @@
+\documentclass[11pt,a4paper]{article}
+
+% ---- Compact 2-page layout ----
+\usepackage[margin=1.5cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.02}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{hyperref}
+\usepackage{tikz}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=navy,
+  urlcolor=teal,
+  pdfauthor={RetinaScan AI},
+  pdftitle={RetinaScan AI --- Project Overview}
+}
+
+\definecolor{navy}{HTML}{0A2540}
+\definecolor{teal}{HTML}{0D9488}
+\definecolor{muted}{HTML}{5B6B7C}
+\definecolor{soft}{HTML}{F4F7FA}
+\definecolor{card}{HTML}{EEF6F5}
+
+\titleformat{\section}
+  {\large\bfseries\color{navy}}{\thesection}{0.5em}{}
+\titlespacing*{\section}{0pt}{0.55em}{0.25em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{muted}RetinaScan AI}
+\fancyhead[R]{\small\color{muted}Project overview (2 pages)}
+\fancyfoot[C]{\small\color{muted}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\footrulewidth}{0.2pt}
+
+\setlist[itemize]{leftmargin=1.1em,itemsep=0.08em,topsep=0.15em}
+\setlist[enumerate]{leftmargin=1.25em,itemsep=0.08em,topsep=0.15em}
+
+% Images live next to this file
+\graphicspath{{screenshots/}}
+
+\begin{document}
+
+% =========================================================
+\begin{center}
+  {\LARGE\bfseries\color{navy} RetinaScan AI}\\[0.15em]
+  {\large\color{teal} Eye screening helper for diabetic retinopathy}\\[0.25em]
+  {\footnotesize\color{muted}
+  Research tool only \textperiodcentered\ Not a medical device \textperiodcentered\ A clinician must confirm every result}
+\end{center}
+
+\vspace{0.2em}
+\noindent\rule{\textwidth}{0.55pt}
+
+% =========================================================
+\section*{What is this?}
+
+People with diabetes can develop \textbf{diabetic retinopathy (DR)} --- damage at the back of the eye that can steal vision if it is missed.
+
+\textbf{RetinaScan AI} is a simple website. You upload \textbf{one photo of the retina}. The AI checks the photo, estimates how serious DR looks (grades \textbf{0 to 4}), and suggests a clear next step. It also draws pictures that show \emph{what it noticed}.
+
+It supports screening. It does \textbf{not} replace an eye exam.
+
+% =========================================================
+\section*{What you give}
+
+\begin{minipage}[t]{0.48\textwidth}
+  \textbf{1. A little patient info}\\[0.2em]
+  \begin{itemize}
+    \item Patient ID (required)
+    \item Optional: name, age, which eye, notes
+  \end{itemize}
+  \vspace{0.35em}
+  \textbf{2. One retina photo}\\[0.2em]
+  \begin{itemize}
+    \item JPG or PNG
+    \item One eye per file
+    \item Clear, well-lit fundus photo\\
+          (not a phone snap of a printout)
+  \end{itemize}
+  \vspace{0.35em}
+  \textbf{3. Use the website}\\[0.2em]
+  Open \textbf{New Screening} $\rightarrow$ fill details $\rightarrow$ upload image $\rightarrow$ run analysis.
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.48\textwidth}
+  \centering
+  \includegraphics[width=0.88\linewidth]{08_example_fundus.jpg}\\[0.15em]
+  {\footnotesize\color{muted}\textbf{Example input:} a real fundus photograph of one eye.}
+\end{minipage}
+
+\vspace{0.35em}
+\begin{center}
+  \includegraphics[width=0.78\textwidth,height=3.6cm,keepaspectratio]{03_screening_upload.png}\\[0.1em]
+  {\footnotesize\color{muted}\textbf{Website:} upload a photo or pick a bundled test sample.}
+\end{center}
+
+% =========================================================
+\section*{What you get}
+
+After analysis, you see a short answer plus pictures:
+
+\begin{center}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\textwidth}{@{}>{\bfseries\color{navy}}p{3.4cm} X@{}}
+\toprule
+You see & What it means in plain words \\
+\midrule
+\textbf{Triage label} & What to do next (see boxes below). \\
+\textbf{DR grade 0--4} & How serious the eye looks to the model. \\
+\textbf{P(referable)} & Chance of moderate DR or worse. \\
+\textbf{Quality score} & Was the photo good enough? \\
+\textbf{PDF report} & A printable summary you can keep. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\vspace{0.35em}
+\noindent\textbf{The four next-step labels}
+\vspace{0.2em}
+
+\noindent
+\begin{tabularx}{\textwidth}{@{}XXXX@{}}
+\begin{tikzpicture}
+\node[draw=teal, fill=card, rounded corners=3pt, align=left,
+      text width=\dimexpr\linewidth-10pt\relax, inner sep=4pt, font=\footnotesize]
+  {\textbf{\color{navy}RECAPTURE}\\[0.1em]Photo is poor.\\Take a better one.};
+\end{tikzpicture} &
+\begin{tikzpicture}
+\node[draw=teal, fill=card, rounded corners=3pt, align=left,
+      text width=\dimexpr\linewidth-10pt\relax, inner sep=4pt, font=\footnotesize]
+  {\textbf{\color{navy}HUMAN REVIEW}\\[0.1em]Unclear or mixed.\\Clinician should look.};
+\end{tikzpicture} &
+\begin{tikzpicture}
+\node[draw=teal, fill=card, rounded corners=3pt, align=left,
+      text width=\dimexpr\linewidth-10pt\relax, inner sep=4pt, font=\footnotesize]
+  {\textbf{\color{navy}REFER}\\[0.1em]Looks referable.\\Send to eye specialist.};
+\end{tikzpicture} &
+\begin{tikzpicture}
+\node[draw=teal, fill=card, rounded corners=3pt, align=left,
+      text width=\dimexpr\linewidth-10pt\relax, inner sep=4pt, font=\footnotesize]
+  {\textbf{\color{navy}ROUTINE FOLLOW-UP}\\[0.1em]No referral flag.\\Not a medical clearance.};
+\end{tikzpicture}
+\end{tabularx}
+
+\vspace{0.55em}
+\noindent\textbf{Pictures the system also gives you}
+\vspace{0.25em}
+
+\noindent
+\begin{minipage}[t]{0.32\textwidth}
+  \centering
+  \includegraphics[width=0.92\linewidth]{08_example_fundus.jpg}\\[0.1em]
+  {\footnotesize\bfseries\color{navy}Your photo}\\
+  {\footnotesize\color{muted}What you upload}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}
+  \centering
+  \includegraphics[width=0.92\linewidth]{10_example_lesions.jpg}\\[0.1em]
+  {\footnotesize\bfseries\color{navy}Lesion view}\\
+  {\footnotesize\color{muted}Spots the tool marks}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}
+  \centering
+  \includegraphics[width=0.92\linewidth]{09_example_gradcam.jpg}\\[0.1em]
+  {\footnotesize\bfseries\color{navy}Where AI looked}\\
+  {\footnotesize\color{muted}Warmer = more attention}
+\end{minipage}
+
+% =========================================================
+\section*{Simple path: from photo to answer}
+
+\begin{enumerate}
+  \item Open the website dashboard and start a screening.
+  \item Enter Patient ID and upload one fundus photo.
+  \item Wait while the AI checks quality, grades DR, and builds overlays.
+  \item Read the triage label + grade; download the PDF if needed.
+  \item Find old cases later in \textbf{History}. Practice with \textbf{Test Samples}.
+\end{enumerate}
+
+\begin{center}
+  \includegraphics[width=0.72\textwidth,height=3.4cm,keepaspectratio]{01_dashboard.png}\\[0.1em]
+  {\footnotesize\color{muted}\textbf{Dashboard:} how many screenings you have run, and a button to start a new one.}
+\end{center}
+
+\vspace{0.25em}
+\noindent\fcolorbox{teal}{soft}{%
+\begin{minipage}{0.97\textwidth}
+\small\color{navy}
+\textbf{Remember.}
+You give patient details + one good eye photo.
+You get a grade, a clear next-step label, quality checks, visual overlays, and a PDF --- to \emph{help} screening, never to replace a clinician.
+\end{minipage}%
+}
+
+\end{document}

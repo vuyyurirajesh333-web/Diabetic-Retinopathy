@@ -1,0 +1,20 @@
+[
+  {
+    "timestamp": "2026-09-01T02:40:57.571156",
+    "image_path": "data/raw/13_right.jpeg",
+    "ai_grade": 2,
+    "ai_confidence": 0.23945239186286926,
+    "doctor_decision": "override",
+    "corrected_grade": 3,
+    "comment": "Doctor overrode AI prediction from 2 to 3."
+  },
+  {
+    "timestamp": "2026-12-23T17:45:28.721072",
+    "image_path": "samples/grade_2/moderate_npdr_001.png",
+    "ai_grade": 2,
+    "ai_confidence": 0.7816233910404619,
+    "doctor_decision": "override",
+    "corrected_grade": 3,
+    "comment": "Doctor overrode AI prediction from 2 to 3."
+  }
+]

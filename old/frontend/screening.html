@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RetinaScan AI · New Screening</title>
+  <link rel="stylesheet" href="/css/clinical.css" />
+</head>
+<body>
+  <div class="shell">
+    <div id="chrome"></div>
+    <h2 class="section-title">New Screening Workflow</h2>
+
+    <div class="steps">
+      <div class="step active" data-step="1">1 · Patient</div>
+      <div class="step" data-step="2">2 · Fundus image</div>
+      <div class="step" data-step="3">3 · AI analysis</div>
+      <div class="step" data-step="4">4 · Results</div>
+    </div>
+
+    <div class="card" data-step-panel="1">
+      <div class="panel-title">Patient information</div>
+      <div class="form-grid">
+        <div>
+          <label for="patient_id">Patient ID *</label>
+          <input id="patient_id" placeholder="e.g. PT-10021" />
+        </div>
+        <div>
+          <label for="patient_name">Patient name (optional)</label>
+          <input id="patient_name" placeholder="Optional" />
+        </div>
+        <div>
+          <label for="age">Age</label>
+          <input id="age" type="number" min="0" max="120" />
+        </div>
+        <div>
+          <label for="gender">Gender (optional)</label>
+          <select id="gender">
+            <option value="">Prefer not to say</option>
+            <option>Female</option>
+            <option>Male</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div>
+          <label for="screening_date">Screening date</label>
+          <input id="screening_date" type="date" />
+        </div>
+        <div>
+          <label for="clinical_notes">Relevant clinical notes (optional)</label>
+          <textarea id="clinical_notes" placeholder="Diabetes type, duration, symptoms…"></textarea>
+        </div>
+      </div>
+      <div style="margin-top:1rem">
+        <button class="btn" id="to-step-2">Continue to image upload</button>
+      </div>
+    </div>
+
+    <div class="card" data-step-panel="2" style="display:none">
+      <div class="panel-title">Fundus image upload</div>
+      <div class="upload-zone" id="upload-zone">
+        <p class="hint">Drag & drop a JPG/PNG fundus image, or browse files</p>
+        <input id="file-input" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" />
+        <img id="preview" alt="Preview" style="display:none" />
+      </div>
+      <div style="margin-top:1rem">
+        <div class="panel-title">Or choose a bundled test sample</div>
+        <div class="samples" id="sample-grid"></div>
+      </div>
+      <div style="margin-top:1rem;display:flex;gap:0.6rem">
+        <button class="btn secondary" id="back-1">Back</button>
+        <button class="btn teal" id="to-step-3">Run AI analysis</button>
+      </div>
+    </div>
+
+    <div class="card" data-step-panel="3" style="display:none">
+      <div class="panel-title">AI analysis in progress</div>
+      <div class="loader show" id="loader"><div class="spinner"></div> Running quality, lesion, grading, OOD and Grad-CAM pipeline…</div>
+      <p style="color:var(--muted)">Please wait. Models are executing on the server.</p>
+    </div>
+
+    <div data-step-panel="4" style="display:none">
+      <div id="decision-box" class="decision"></div>
+      <div class="grid grid-4">
+        <div class="card"><h3>DR grade</h3><p class="value" id="m-grade" style="font-size:1.15rem">—</p></div>
+        <div class="card"><h3>Confidence</h3><p class="value" id="m-conf">—</p></div>
+        <div class="card"><h3>Image quality</h3><p class="value" id="m-quality">—</p></div>
+        <div class="card"><h3>OOD / Domain</h3><p class="value" id="m-ood" style="font-size:1.05rem">—</p></div>
+      </div>
+      <div class="grid grid-2" style="margin-top:1rem">
+        <div class="card">
+          <div class="panel-title">Visual evidence</div>
+          <div class="img-grid" id="visual-grid"></div>
+        </div>
+        <div class="card">
+          <div class="panel-title">Class probabilities</div>
+          <div id="prob-panel"></div>
+          <div class="panel-title" style="margin-top:1rem">Lesion summary</div>
+          <div class="table-wrap">
+            <table><tbody id="lesion-table"></tbody></table>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:1rem;display:flex;gap:0.6rem;flex-wrap:wrap">
+        <a class="btn teal" id="open-report" href="#">Open clinical report</a>
+        <a class="btn" id="pdf-link" href="#" target="_blank">Download PDF</a>
+        <button class="btn secondary" id="new-screening">New screening</button>
+      </div>
+      <div class="disclaimer" id="disclaimer-result"></div>
+    </div>
+  </div>
+  <script src="/js/app.js"></script>
+  <script src="/js/screening.js"></script>
+</body>
+</html>

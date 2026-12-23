@@ -1,64 +1,44 @@
+"""Clearer views of the photo for people to look at. The models never use these."""
+from __future__ import annotations
+
+from typing import Any, Dict
+
 import cv2
 import numpy as np
 
 
-def apply_clahe(img_bgr: np.ndarray, clip_limit=3.0, tile_grid_size=(8,8)) -> np.ndarray:
-    """
-    Apply CLAHE to the L channel of the LAB color space.
-    Stronger contrast enhancement.
-    """
-    lab = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2LAB)
-    l, a, b = cv2.split(lab)
-    clahe = cv2.createCLAHE(clipLimit=clip_limit, tileGridSize=tile_grid_size)
-    l_clahe = clahe.apply(l)
-    lab_clahe = cv2.merge((l_clahe, a, b))
-    return cv2.cvtColor(lab_clahe, cv2.COLOR_LAB2BGR)
+def red_free(img_bgr: np.ndarray) -> np.ndarray:
+    """Green channel with local contrast. Small bleeds and vessels stand out, as with a green filter."""
+    clahe = cv2.createCLAHE(clipLimit=2.5, tileGridSize=(8, 8))
+    return cv2.cvtColor(clahe.apply(img_bgr[..., 1]), cv2.COLOR_GRAY2BGR)
 
 
-def gamma_correction(img_bgr: np.ndarray, target_mean=130) -> np.ndarray:
-    """
-    Adjust overall brightness so that mean gray level is close to target_mean.
-    Uses gamma transformation.
-    """
+def enhance_image(img_bgr: np.ndarray, target_mean: float = 0.42) -> np.ndarray:
+    """Even out brightness, then raise local contrast a little. Colours are kept."""
     gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
-    current_mean = np.mean(gray)
-    if current_mean == 0:
-        return img_bgr
-    # Compute gamma so that mean becomes target_mean (rough approximation)
-    gamma = np.log(target_mean / 255.0) / np.log(current_mean / 255.0)
-    gamma = np.clip(gamma, 0.5, 2.0)  # limit to avoid extreme changes
-    # Apply gamma to each channel
-    inv_gamma = 1.0 / gamma
-    table = np.array([((i / 255.0) ** inv_gamma) * 255 for i in range(256)]).astype("uint8")
-    return cv2.LUT(img_bgr, table)
+    inside = gray > 12
+    mean = float(gray[inside].mean()) / 255 if inside.any() else 0.0
+    out = img_bgr
+    if 0.02 < mean < 0.98:
+        gamma = float(np.clip(np.log(target_mean) / np.log(mean), 0.5, 2.0))
+        out = cv2.LUT(img_bgr, (((np.arange(256) / 255.0) ** gamma) * 255).astype(np.uint8))
+    lab = cv2.cvtColor(out, cv2.COLOR_BGR2LAB)
+    lab[..., 0] = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(lab[..., 0])
+    return cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
 
 
-def unsharp_mask(img_bgr: np.ndarray, strength=1.5) -> np.ndarray:
-    """
-    Sharpen image using unsharp masking.
-    """
-    blurred = cv2.GaussianBlur(img_bgr, (0, 0), 3)
-    sharpened = cv2.addWeighted(img_bgr, 1.0 + strength, blurred, -strength, 0)
-    return sharpened
+def check_enhancement(img_bgr: np.ndarray) -> Dict[str, Any]:
+    """Does enhancing the photo add or remove lesion marks? Runs the real lesion model twice."""
+    from src.core.grading_ops import compute_quality
+    from src.core.segmentation_ops import LESION_KEYS, analyse_retina
 
-
-def denoise(img_bgr: np.ndarray, strength=5) -> np.ndarray:
-    """
-    Mild denoising (reduced to preserve sharpness).
-    """
-    return cv2.fastNlMeansDenoisingColored(img_bgr, None, strength, strength, 7, 21)
-
-
-def enhance_image(img_bgr: np.ndarray) -> np.ndarray:
-    """
-    Full enhancement pipeline:
-    1. Gamma correction (illumination normalization)
-    2. CLAHE (contrast enhancement)
-    3. Unsharp masking (sharpening)
-    4. Mild denoising
-    """
-    img_gamma = gamma_correction(img_bgr)
-    img_clahe = apply_clahe(img_gamma, clip_limit=3.0)
-    img_sharp = unsharp_mask(img_clahe, strength=1.5)
-    img_denoised = denoise(img_sharp, strength=5)
-    return img_denoised
+    enhanced = enhance_image(img_bgr)
+    a, b = analyse_retina(img_bgr), analyse_retina(enhanced)
+    lesions = {}
+    for key in LESION_KEYS:
+        ma, mb = a["lesions"][key]["mask"], b["lesions"][key]["mask"]
+        both = ma.sum() + mb.sum()
+        lesions[key] = {"before": a["lesions"][key]["total"], "after": b["lesions"][key]["total"],
+                        "overlap": None if both == 0 else round(float(2 * (ma & mb).sum() / both), 3)}
+    return {"quality_before": compute_quality(img_bgr)["overall"], "quality_after": compute_quality(enhanced)["overall"],
+            "lesions": lesions, "enhanced": enhanced}

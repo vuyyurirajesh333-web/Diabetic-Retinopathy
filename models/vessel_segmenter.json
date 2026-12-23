@@ -1,0 +1,30 @@
+{
+  "kind": "segmenter",
+  "arch": "resnet34",
+  "classes": [
+    "vessels"
+  ],
+  "input_size": 576,
+  "thresholds": {
+    "vessels": 0.671
+  },
+  "training": {
+    "split": {
+      "val": [
+        "21",
+        "31"
+      ],
+      "test": [
+        "22",
+        "26",
+        "30",
+        "34",
+        "38"
+      ]
+    },
+    "best_epoch": 36,
+    "val_ap": {
+      "vessels": 0.9001332087785052
+    }
+  }
+}

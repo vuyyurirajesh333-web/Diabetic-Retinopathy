@@ -1,0 +1,211 @@
+{
+  "accuracy": 0.7927272727272727,
+  "cohen_kappa": 0.8502709615757488,
+  "confusion_matrix": [
+    [
+      262,
+      6,
+      2,
+      0,
+      1
+    ],
+    [
+      6,
+      34,
+      10,
+      2,
+      4
+    ],
+    [
+      1,
+      19,
+      103,
+      19,
+      8
+    ],
+    [
+      1,
+      1,
+      9,
+      13,
+      5
+    ],
+    [
+      0,
+      5,
+      9,
+      6,
+      24
+    ]
+  ],
+  "classification_report": {
+    "0": {
+      "precision": 0.9703703703703703,
+      "recall": 0.966789667896679,
+      "f1-score": 0.9685767097966729,
+      "support": 271.0
+    },
+    "1": {
+      "precision": 0.5230769230769231,
+      "recall": 0.6071428571428571,
+      "f1-score": 0.5619834710743802,
+      "support": 56.0
+    },
+    "2": {
+      "precision": 0.7744360902255639,
+      "recall": 0.6866666666666666,
+      "f1-score": 0.7279151943462897,
+      "support": 150.0
+    },
+    "3": {
+      "precision": 0.325,
+      "recall": 0.4482758620689655,
+      "f1-score": 0.37681159420289856,
+      "support": 29.0
+    },
+    "4": {
+      "precision": 0.5714285714285714,
+      "recall": 0.5454545454545454,
+      "f1-score": 0.5581395348837209,
+      "support": 44.0
+    },
+    "accuracy": 0.7927272727272727,
+    "macro avg": {
+      "precision": 0.6328623910202857,
+      "recall": 0.6508659198459428,
+      "f1-score": 0.6386853008607924,
+      "support": 550.0
+    },
+    "weighted avg": {
+      "precision": 0.805447179526127,
+      "recall": 0.7927272727272727,
+      "f1-score": 0.7975060320977726,
+      "support": 550.0
+    }
+  },
+  "referable_dr_metrics": {
+    "referable_definition": "grade >= 2 (moderate NPDR or worse)",
+    "confusion_matrix_binary": [
+      [
+        308,
+        19
+      ],
+      [
+        27,
+        196
+      ]
+    ],
+    "sensitivity": 0.8789237668161435,
+    "specificity": 0.9418960244648318,
+    "n_referable_positive": 223,
+    "n_referable_negative": 327
+  },
+  "metadata": {
+    "dataset": "APTOS 2019 (Kaggle train labels)",
+    "n_samples": 550,
+    "n_holdout_total": 550,
+    "n_skipped": 0,
+    "split": {
+      "method": "stratified_holdout",
+      "test_size": 0.15,
+      "random_state": 42,
+      "holdout_manifest": "outputs\\locked_holdout.csv"
+    },
+    "subsampled": false,
+    "max_samples_cap": null,
+    "clinical_features_source": "data\\processed\\aptos\\clinical_features.csv",
+    "seed": 42,
+    "model_version": "grading_fusion_v1",
+    "checkpoint": "models/grading_fusion.pth",
+    "temperature_scaling": true,
+    "device": "cuda",
+    "timestamp_utc": "2026-11-16T10:20:56Z",
+    "validation_scope": "INTERNAL_HOLDOUT",
+    "note": "Metrics computed on a fixed stratified hold-out from APTOS train.csv. This is NOT external multi-site clinical validation and is NOT comparable to FDA-cleared device performance claims.",
+    "wilson_intervals_note": "Wilson score 95% intervals are exact binomial intervals on the counts in the stored confusion matrix. They are not a new experiment and do not replace accuracy or kappa."
+  },
+  "wilson_intervals": {
+    "method": "Wilson score interval",
+    "confidence_level": 0.95,
+    "z": 1.9599639845400536,
+    "formula": "Wilson score interval at 95% confidence. z is the standard-normal quantile at 0.975. For k successes in n trials and p = k/n: center = (p + z^2/(2n)) / (1 + z^2/n); half = z * sqrt(p*(1-p)/n + z^2/(4n^2)) / (1 + z^2/n); bounds = clip(center \u00b1 half, 0, 1). Referable sensitivity uses k=TP, n=TP+FN. Referable specificity uses k=TN, n=TN+FP. Per-class recall uses k=confusion_matrix[c][c], n=sum(confusion_matrix[c]).",
+    "source": "referable_dr_metrics.confusion_matrix_binary",
+    "note": "Wilson score 95% intervals are exact binomial intervals on the counts in the stored confusion matrix. They are not a new experiment and do not replace accuracy or kappa.",
+    "counts": {
+      "tn": 308,
+      "fp": 19,
+      "fn": 27,
+      "tp": 196
+    },
+    "referable_sensitivity": {
+      "successes": 196,
+      "n": 223,
+      "point": 0.8789237668161435,
+      "lower": 0.8295732236444483,
+      "upper": 0.9154405003837741
+    },
+    "referable_specificity": {
+      "successes": 308,
+      "n": 327,
+      "point": 0.9418960244648318,
+      "lower": 0.9110399701535318,
+      "upper": 0.9624902126420564
+    }
+  },
+  "per_class_wilson_recall": [
+    {
+      "grade": 0,
+      "true_positives": 262,
+      "support": 271,
+      "recall": 0.966789667896679,
+      "lower": 0.9380993409408601,
+      "upper": 0.9824313573227398,
+      "confidence_level": 0.95,
+      "method": "Wilson score interval"
+    },
+    {
+      "grade": 1,
+      "true_positives": 34,
+      "support": 56,
+      "recall": 0.6071428571428571,
+      "lower": 0.47633402800422714,
+      "upper": 0.7241958426988948,
+      "confidence_level": 0.95,
+      "method": "Wilson score interval"
+    },
+    {
+      "grade": 2,
+      "true_positives": 103,
+      "support": 150,
+      "recall": 0.6866666666666666,
+      "lower": 0.6085602497894558,
+      "upper": 0.7554508589797957,
+      "confidence_level": 0.95,
+      "method": "Wilson score interval"
+    },
+    {
+      "grade": 3,
+      "true_positives": 13,
+      "support": 29,
+      "recall": 0.4482758620689655,
+      "lower": 0.28413168023037205,
+      "upper": 0.6245203678902908,
+      "confidence_level": 0.95,
+      "method": "Wilson score interval"
+    },
+    {
+      "grade": 4,
+      "true_positives": 24,
+      "support": 44,
+      "recall": 0.5454545454545454,
+      "lower": 0.4006618319896198,
+      "upper": 0.6829476585777909,
+      "confidence_level": 0.95,
+      "method": "Wilson score interval"
+    }
+  ],
+  "calibration": {
+    "ece": null,
+    "note": "ECE requires per-image probabilities; not present in locked metrics artifact."
+  }
+}

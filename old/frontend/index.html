@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RetinaScan AI</title>
+  <link rel="stylesheet" href="/css/app.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <span class="brand-orbit"></span>
+        </div>
+        <div class="brand-text">
+          <span class="badge-research">Research only</span>
+          <h1>RetinaScan AI</h1>
+          <p>Diabetic retinopathy screening workflow</p>
+        </div>
+      </div>
+      <nav class="sidebar-nav" aria-label="Main">
+        <button class="nav-btn active" data-view="dashboard">Dashboard</button>
+        <button class="nav-btn" data-view="screening">New Screening</button>
+        <button class="nav-btn" data-view="history">History</button>
+        <button class="nav-btn" data-view="audit">Audit</button>
+        <button class="nav-btn" data-view="monitoring">Monitoring</button>
+        <button class="nav-btn" data-view="samples">Test Samples</button>
+        <button class="nav-btn" data-view="about">About</button>
+      </nav>
+      <div class="sidebar-foot">
+        <div id="health-pill" class="pill">Checking…</div>
+        <p class="sidebar-legal">Not a medical device. Screening support only — confirm all findings clinically.</p>
+      </div>
+    </aside>
+
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <main class="main">
+      <div id="app-banner" class="app-banner hidden" role="alert">
+        <span id="app-banner-text"></span>
+        <button type="button" class="banner-dismiss" id="app-banner-dismiss">Dismiss</button>
+      </div>
+      <header class="topbar">
+        <div class="topbar-start">
+          <button type="button" class="btn-icon sidebar-toggle" id="sidebar-toggle" aria-expanded="false" aria-controls="sidebar" aria-label="Open menu">
+            <span class="icon-menu" aria-hidden="true"></span>
+          </button>
+          <h2 id="page-title">Clinical Dashboard</h2>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-teal" data-goto="screening">Start screening</button>
+        </div>
+      </header>
+
+      <div id="loader" class="loader" role="status" aria-live="polite" aria-busy="false">
+        <div class="loader-box">
+          <div class="spinner" aria-hidden="true"></div>
+          <p class="loader-label" id="loader-text">Working…</p>
+        </div>
+      </div>
+
+      <!-- DASHBOARD -->
+      <section id="view-dashboard" class="view">
+        <div id="dash-metrics" class="grid grid-4"></div>
+        <p id="dash-eval-banner" class="dash-eval-banner hidden" role="note"></p>
+        <div class="card card-elevated" style="margin-top:1rem">
+          <h2 class="panel-title">Recent screenings</h2>
+          <div id="dash-recent"></div>
+          <div class="row-actions">
+            <button class="btn" data-goto="screening">New screening</button>
+            <button class="btn btn-ghost" data-goto="samples">Use test samples</button>
+            <button class="btn btn-ghost" data-goto="history">Open history</button>
+          </div>
+        </div>
+        <div class="disclaimer" id="dash-disclaimer"></div>
+      </section>
+
+      <!-- SCREENING -->
+      <section id="view-screening" class="view hidden">
+        <div id="wizard-steps" class="steps" role="list" aria-label="Screening progress">
+          <div class="step active" data-step="1" role="listitem">1 · Patient</div>
+          <div class="step" data-step="2" role="listitem">2 · Fundus image</div>
+          <div class="step" data-step="3" role="listitem">3 · AI analysis</div>
+          <div class="step" data-step="4" role="listitem">4 · Results</div>
+        </div>
+
+        <div id="wiz-1" class="card">
+          <h2 class="panel-title">Patient information</h2>
+          <div class="form-grid">
+            <div>
+              <label for="patient_id">Patient ID *</label>
+              <input id="patient_id" placeholder="e.g. PT-10021" />
+            </div>
+            <div>
+              <label for="patient_name">Patient name (optional)</label>
+              <input id="patient_name" />
+            </div>
+            <div>
+              <label for="age">Age</label>
+              <input id="age" type="number" min="0" max="120" />
+            </div>
+            <div>
+              <label for="gender">Gender (optional)</label>
+              <select id="gender">
+                <option value="">Prefer not to say</option>
+                <option>Female</option>
+                <option>Male</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div>
+              <label for="screening_date">Screening date</label>
+              <input id="screening_date" type="date" />
+            </div>
+            <div>
+              <label for="laterality">Laterality</label>
+              <select id="laterality">
+                <option value="unknown" selected>Unknown</option>
+                <option value="OD">OD (right)</option>
+                <option value="OS">OS (left)</option>
+              </select>
+              <span class="field-hint">OD is the right eye, OS is the left eye. Choose Unknown if the eye was not recorded.</span>
+            </div>
+            <div class="form-span">
+              <label for="encounter_id">Encounter ID (optional)</label>
+              <input id="encounter_id" type="text" placeholder="e.g. ENC-1042" autocomplete="off" />
+            </div>
+          </div>
+          <div style="margin-top:.9rem">
+            <label for="clinical_notes">Relevant clinical notes (optional)</label>
+            <textarea id="clinical_notes" rows="3"></textarea>
+          </div>
+          <div style="margin-top:1rem">
+            <button class="btn" id="to-upload">Continue to image upload</button>
+          </div>
+        </div>
+
+        <div id="wiz-2" class="card hidden">
+          <h2 class="panel-title">Fundus image upload</h2>
+          <div id="upload-zone" class="upload-zone">
+            <div class="upload-zone-inner">
+              <span class="upload-icon" aria-hidden="true"></span>
+              <p><strong>Drag & drop</strong> a JPG/PNG fundus image, or click to browse</p>
+            </div>
+            <input id="file-input" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" />
+            <div id="preview-wrap" class="hidden" style="margin-top:1rem">
+              <img id="preview-img" alt="Preview" style="max-width:100%;max-height:320px;border-radius:12px" />
+              <p id="preview-name" class="sub"></p>
+            </div>
+          </div>
+          <h3 style="margin-top:1.2rem">Or pick a bundled test sample</h3>
+          <div id="screening-samples" class="samples"></div>
+          <div class="row-actions">
+            <button class="btn btn-ghost" id="back-patient">Back</button>
+            <button class="btn btn-teal" id="run-analysis" disabled>Run AI analysis</button>
+          </div>
+        </div>
+
+        <div id="wiz-3" class="card hidden">
+          <h2 class="panel-title">AI analysis in progress</h2>
+          <p class="sub">Quality · lesions · grading · uncertainty · OOD · Grad-CAM · PDF report</p>
+          <div class="analysis-pulse" aria-hidden="true"><span></span><span></span><span></span></div>
+        </div>
+
+        <div id="wiz-4" class="hidden">
+          <div id="results-root"></div>
+          <div class="row-actions">
+            <a class="btn btn-teal is-disabled" id="download-pdf" aria-disabled="true">Download PDF report</a>
+            <button class="btn" id="new-screening">New screening</button>
+            <button class="btn btn-ghost" data-goto="history">View history</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- HISTORY -->
+      <section id="view-history" class="view hidden">
+        <div class="card">
+          <div class="history-toolbar">
+            <input id="history-search" placeholder="Search patient / screening ID" />
+            <button class="btn" id="history-refresh" type="button">Search</button>
+            <button class="btn btn-ghost" id="history-export" type="button">Export CSV</button>
+          </div>
+          <div id="history-table"></div>
+        </div>
+        <div id="history-detail" class="hidden" style="margin-top:1rem"></div>
+      </section>
+
+      <!-- AUDIT -->
+      <section id="view-audit" class="view hidden">
+        <div class="card">
+          <div class="history-toolbar">
+            <h2 class="panel-title" style="margin:0">Audit log</h2>
+            <button class="btn" id="audit-refresh" type="button">Refresh</button>
+          </div>
+          <p class="sub">Append-only screening events on this server. Patient names and clinical notes are not included.</p>
+          <div id="audit-table"></div>
+        </div>
+      </section>
+
+      <!-- MONITORING -->
+      <section id="view-monitoring" class="view hidden">
+        <div class="card">
+          <h2 class="panel-title">Monitoring</h2>
+          <p class="research-callout" role="note">Local sample drift (research) — not a clinical safety signal</p>
+          <div id="drift-root"></div>
+        </div>
+      </section>
+
+      <!-- SAMPLES -->
+      <section id="view-samples" class="view hidden">
+        <div class="card">
+          <h2 class="panel-title">Test sample library</h2>
+          <p class="sub">Still fundus photographs for QA (grades 0–4 + invalid images). This pipeline uses images, not videos.</p>
+          <div id="sample-library" class="samples"></div>
+        </div>
+      </section>
+
+      <!-- ABOUT -->
+      <section id="view-about" class="view hidden">
+        <div class="card about-hero">
+          <span class="badge-research badge-research--inline">Research only</span>
+          <h2 class="panel-title">About RetinaScan AI</h2>
+          <p class="lede">RetinaScan AI is a <strong>research-oriented web application</strong> for triaging diabetic retinopathy (DR) from color fundus photographs. It orchestrates several vision models behind a FastAPI backend and produces structured screening output plus a downloadable clinical-style PDF report.</p>
+          <p class="sub">This tool is intended for algorithm evaluation, teaching, and workflow prototyping — <strong>not</strong> for autonomous diagnosis or regulatory use as a medical device.</p>
+        </div>
+        <div class="card" style="margin-top:1rem">
+          <h3 class="about-subhead">Multi-model screening pipeline</h3>
+          <ol class="pipeline-steps">
+            <li><strong>Image quality</strong> — focus, illumination, field-of-view, and plausibility checks before grading.</li>
+            <li><strong>Lesion & anatomy cues</strong> — segmentation-style overlays for vessels, disc, and lesion regions.</li>
+            <li><strong>DR grading</strong> — multi-class severity estimate with class probabilities and uncertainty signals.</li>
+            <li><strong>Distribution checks</strong> — out-of-distribution and domain-shift heuristics to flag unfamiliar inputs.</li>
+            <li><strong>Explainability</strong> — Grad-CAM-style attribution where the CNN component is available.</li>
+            <li><strong>Triage & report</strong> — rule-based decision text, persisted screening record, and PDF export.</li>
+          </ol>
+        </div>
+        <div class="card" style="margin-top:1rem">
+          <h3 class="about-subhead">Operational notes</h3>
+          <ul class="about-list">
+            <li>Runs locally or on your configured GPU/CPU; model weights and versions are reported on this page and in the dashboard health pill.</li>
+            <li>Screenings are stored on the server instance you connect to — treat data according to your institution’s privacy policy.</li>
+            <li>Always interpret grades and triage labels with a qualified clinician; use test samples to validate behavior before real patient use.</li>
+          </ul>
+          <div class="disclaimer" id="about-disclaimer"></div>
+          <h3 class="about-subhead" style="margin-top:1.25rem">Optional API key</h3>
+          <p class="sub">Not required for the local demo. If this server was started with an API key, paste it here. It stays in this browser only and is sent as <code>X-API-Key</code>.</p>
+          <label class="field" for="api-key-input">
+            <span>API key</span>
+            <input id="api-key-input" type="password" autocomplete="off" placeholder="Leave blank unless the server requires a key" />
+          </label>
+          <div class="history-toolbar">
+            <button type="button" class="btn" id="api-key-save">Save key</button>
+            <button type="button" class="btn btn-ghost" id="api-key-clear">Clear</button>
+          </div>
+          <p class="sub" id="api-key-status" role="status"></p>
+          <h3 class="about-subhead" style="margin-top:1.25rem">Model components</h3>
+          <div id="model-status"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="/js/app.js"></script>
+</body>
+</html>

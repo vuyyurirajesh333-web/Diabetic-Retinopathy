@@ -1,0 +1,403 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1.6cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.05}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{longtable}
+
+\hypersetup{colorlinks=true,linkcolor=navy,urlcolor=teal,
+  pdftitle={RetinaScan AI Technical Review},
+  pdfauthor={RetinaScan AI}}
+
+\definecolor{navy}{HTML}{0A2540}
+\definecolor{teal}{HTML}{0D9488}
+\definecolor{muted}{HTML}{5B6B7C}
+\definecolor{soft}{HTML}{F4F7FA}
+
+\titleformat{\section}{\large\bfseries\color{navy}}{\thesection}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{teal}}{\thesubsection}{0.4em}{}
+\titlespacing*{\section}{0pt}{0.8em}{0.35em}
+\titlespacing*{\subsection}{0pt}{0.5em}{0.2em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{muted}RetinaScan AI --- Technical Review}
+\fancyhead[R]{\small\color{muted}Builder / reviser handbook}
+\fancyfoot[C]{\small\color{muted}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\setlist[itemize]{leftmargin=1.2em,itemsep=0.12em,topsep=0.2em}
+\setlist[enumerate]{leftmargin=1.3em,itemsep=0.12em,topsep=0.2em}
+\graphicspath{{screenshots/}{tech_figures/}}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries\color{navy} RetinaScan AI}\\[0.3em]
+{\large\color{teal} Technical Project Review \& Revision Handbook}\\[0.5em]
+{\small\color{muted}
+For the builder who needs to re-read the whole system:\\
+architecture, models, performance, inputs/outputs, triage, UI, storage, and gaps.}\\[0.6em]
+{\footnotesize\color{muted}
+Entry: \texttt{python run\_website.py} $\rightarrow$ \texttt{http://127.0.0.1:8000}\\
+Model version: \textbf{grading\_fusion\_v1} \quad
+Default grader: \texttt{models/grading\_fusion.pth}\\
+Evaluation snapshot: 2026-11-16 \quad
+\textbf{Not a medical device}}
+\end{center}
+
+\vspace{0.4em}
+\noindent\includegraphics[width=0.55\textwidth]{fundus.jpg}\\
+{\footnotesize\color{muted} Example fundus photograph processed by the live pipeline.}
+
+\vspace{0.5em}
+\noindent\fcolorbox{teal}{soft}{\begin{minipage}{0.97\textwidth}
+\small\textbf{Revision posture.} Treat every number below as an internal research result.
+Do not claim FDA/CE equivalence. Re-run locked evaluation after any grading checkpoint change.
+\end{minipage}}
+
+\tableofcontents
+\newpage
+
+%----------------------------------------------------------------------
+\section{What this project is (and is not)}
+
+\textbf{RetinaScan AI} is a FastAPI + single-page clinical website that runs an AI-assisted
+diabetic retinopathy (DR) screening workflow on \textbf{one still color fundus photograph}
+at a time. It estimates a five-class DR grade (0--4), checks image usability, extracts
+lesion/anatomy cues, estimates uncertainty and distribution shift, optionally draws Grad-CAM,
+applies fixed triage rules, stores the record, and can write a PDF report.
+
+\subsection{In scope}
+\begin{itemize}
+  \item Browser website: Dashboard, New Screening, History, Audit, Monitoring, Test Samples, About.
+  \item REST API under \texttt{/api/*} with optional API key and rate limits.
+  \item Still fundus JPG/PNG only (not video).
+  \item Research screening support with explicit clinical disclaimer on UI and PDF.
+  \item Locked APTOS stratified hold-out metrics for internal tracking.
+\end{itemize}
+
+\subsection{Out of scope / not claimed}
+\begin{itemize}
+  \item Not a medical device; not autonomous diagnosis; not regulatory-approved.
+  \item Not FDA-comparable or multi-site clinical validation.
+  \item Messidor evaluation blocked until verified official labels.
+  \item Legacy Streamlit UI and legacy \texttt{backend/app.py} are not the supported path.
+  \item NV U-Net training blocked (no masks); live NV uses heuristic fallback.
+\end{itemize}
+
+\begin{center}
+\includegraphics[width=0.32\textwidth]{01_dashboard.png}\hfill
+\includegraphics[width=0.32\textwidth]{03_screening_upload.png}\hfill
+\includegraphics[width=0.32\textwidth]{06_about.png}\\
+{\footnotesize\color{muted} Live website surfaces used by operators.}
+\end{center}
+
+%----------------------------------------------------------------------
+\section{System architecture}
+
+Canonical runtime: \texttt{run\_website.py} starts uvicorn on \texttt{backend.main:app}.
+The SPA lives in \texttt{frontend/}. Screening calls \texttt{src.core.pipeline.run\_screening()},
+which uses the singleton \texttt{ModelRegistry} under an inference lock.
+
+\subsection{Directory map}
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+\textbf{Path} & \textbf{Role when revising} \\
+\midrule
+\texttt{backend/main.py} & Supported FastAPI app + static hosting + security middleware \\
+\texttt{frontend/} & Single-page clinical UI (seven views) \\
+\texttt{src/core/pipeline.py} & End-to-end screening orchestration + triage \\
+\texttt{src/core/grading\_ops.py} & Grade, quality, OOD, Grad-CAM, clinical features \\
+\texttt{src/core/model\_registry.py} & EvidenceAwareFusion + U-Nets + temperature + OOD stats \\
+\texttt{src/report/pdf\_report.py} & PDF report builder \\
+\texttt{src/db/screening\_db.py} & SQLite history \\
+\texttt{configs/config.yaml} & Runtime flags the live path actually reads \\
+\texttt{configs/splits.yaml} & Locked APTOS hold-out split (15\%, seed 42) \\
+\texttt{models/} & Checkpoints, \texttt{temperature.txt}, \texttt{ood\_stats.npz} \\
+\texttt{scripts/train/} & Training + calibration entry points \\
+\texttt{scripts/tools/run\_locked\_evaluation.py} & Refresh \texttt{external\_metrics.json} \\
+\texttt{tests/} & Engineering tests (mock weights in API tests) \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Request path (one screening)}
+\begin{enumerate}
+  \item Browser \texttt{POST /api/screen} (multipart image + patient fields).
+  \item API key check (if required) + per-IP rate limit (default 30 / 5 min).
+  \item Upload validation: extension, size $\le$20~MB, decode, min $64\times64$.
+  \item \texttt{run\_screening()} $\rightarrow$ artifacts JPEGs + PDF + SQLite + audit JSONL.
+  \item UI shows triage, cards, overlays; PDF via \texttt{/api/screenings/\{id\}/report}.
+\end{enumerate}
+
+%----------------------------------------------------------------------
+\section{What you give $\rightarrow$ what you get}
+
+\subsection{Inputs}
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+\textbf{Input} & \textbf{Req?} & \textbf{Notes} \\
+\midrule
+Patient ID & Yes & Indexed plaintext for search \\
+Name / notes & No & Optional Fernet via \texttt{RETINASCAN\_PHI\_KEY} \\
+Age, gender, date & No & Age 0--120 \\
+Laterality & No & OD / OS / Unknown \\
+Encounter ID & No & Optional visit grouping \\
+Fundus image & Yes & JPG/PNG, $\le$20~MB, $\ge64\times64$, one eye \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Outputs}
+\begin{itemize}
+  \item Screening ID \texttt{RS-YYYYMMDD-XXXXXXXX}
+  \item Triage decision + reason
+  \item Grade 0--4, confidence, P(referable), five class probabilities
+  \item Quality scores + plausibility sentence
+  \item Lesion counts + evidence WEAK/MODERATE/STRONG
+  \item Uncertainty / OOD / domain levels
+  \item Overlays: fundus, lesions, vessels, disc, Grad-CAM under \texttt{outputs/screenings/<id>/}
+  \item PDF under \texttt{outputs/reports/}; audit JSONL (no PHI names/notes)
+\end{itemize}
+
+\begin{center}
+\includegraphics[width=0.3\textwidth]{fundus.jpg}\hfill
+\includegraphics[width=0.3\textwidth]{lesion_overlay.jpg}\hfill
+\includegraphics[width=0.3\textwidth]{gradcam_overlay.jpg}\\
+{\footnotesize\color{muted} Real screening artifacts (RS-20261116-A4D39AF9).}\\[0.4em]
+\includegraphics[width=0.3\textwidth]{vessel_overlay.jpg}\hfill
+\includegraphics[width=0.3\textwidth]{disc_overlay.jpg}\\
+{\footnotesize\color{muted} Vessel and optic-disc overlays from the same run.}
+\end{center}
+
+%----------------------------------------------------------------------
+\section{End-to-end screening pipeline}
+
+Order inside \texttt{run\_screening()} (\texttt{src/core/pipeline.py}):
+\begin{enumerate}
+  \item \textbf{Display resize} --- if width $>$ 1000, scale preserving aspect.
+  \item \textbf{Quality + plausibility} --- quality model + focus/illumination/FOV/contrast; plausibility veto can force BAD/REJECT.
+  \item \textbf{Clinical features} --- eight values at width $\le$512 (U-Nets or heuristics).
+  \item \textbf{Grade} --- EvidenceAwareFusion @ $224\times224$ + temperature-scaled softmax.
+  \item \textbf{Uncertainty} --- predictive entropy (website does not run MC-dropout).
+  \item \textbf{OOD + domain shift} --- need \texttt{ood\_stats.npz}; else Not available (neutral).
+  \item \textbf{Grad-CAM} --- ResNet18 layer4 of image branch; failure does not abort.
+  \item \textbf{Lesion evidence} --- WEAK / MODERATE / STRONG.
+  \item \textbf{Triage} --- first matching rule wins.
+  \item \textbf{Persist} --- JPEGs / PDF / SQLite / audit.
+\end{enumerate}
+
+\noindent\fcolorbox{teal}{soft}{\begin{minipage}{0.97\textwidth}
+\small\textbf{Reviser note.} \texttt{grading.input\_size} in YAML does not change preprocess (always 224).
+\texttt{app.model\_version} in YAML is not returned; constant \texttt{MODEL\_VERSION = grading\_fusion\_v1} is.
+\end{minipage}}
+
+%----------------------------------------------------------------------
+\section{Model inventory \& EvidenceAwareFusion}
+
+\begin{tabularx}{\textwidth}{@{}l l X l@{}}
+\toprule
+\textbf{Key} & \textbf{File} & \textbf{Architecture} & \textbf{Live?} \\
+\midrule
+grading & \texttt{grading\_fusion.pth} & EvidenceAwareFusion (ResNet18 + clinical MLP, 5 cls) & Yes \\
+quality & \texttt{quality\_model.pth} & ResNet18 $\to$ 1 logit & If present \\
+vessel / disc & U-Net \texttt{resnet34} & smp.Unet, 1 class & Yes \\
+ma / he / ex & U-Nets & Same & Yes \\
+nv & \texttt{nv\_unet.pth} & Same & Usually heuristic \\
+fovea & regressor & ResNet18 $\to$ 2 & Not used in screen \\
+temperature & \texttt{temperature.txt} & Scalar & Yes \\
+ood\_stats & \texttt{ood\_stats.npz} & Feature mean/cov & For OOD \\
+\bottomrule
+\end{tabularx}
+
+\subsection{EvidenceAwareFusion}
+Image branch: ResNet18 with \texttt{fc = Identity} (512-D). Clinical MLP: $8\to64\to32$ (Dropout 0.3).
+Fusion: concat$(512+32)\to128\to5$ logits. Softmax uses temperature from \texttt{models/temperature.txt}.
+
+Optional (default off): \texttt{grading.tta: none|hflip}; \texttt{grading.ensemble} averages softmax with
+\texttt{ensemble\_checkpoint} (weighted model). Re-evaluate before claiming hold-out deltas.
+
+\textbf{Default checkpoint} prioritizes referable sensitivity.
+\textbf{Weighted checkpoint} improves accuracy/$\kappa$ but lowers referable sensitivity.
+
+%----------------------------------------------------------------------
+\section{Clinical features, lesions \& anatomy}
+
+Eight clinical features (\texttt{CLINICAL\_COLS}):
+\texttt{ma\_count}, \texttt{he\_count}, \texttt{ex\_count}, \texttt{nv\_count},
+\texttt{total\_lesions}, \texttt{lesion\_density}, \texttt{vessel\_density}, \texttt{disc\_diameter}.
+
+Evidence: STRONG if total $>50$ or density $>300$/Mpix; MODERATE if total $>10$ or density $>100$; else WEAK.
+With probability triage, \textbf{REFER TO OPHTHALMOLOGIST} needs $P(\mathrm{referable})\ge0.5$ \emph{and} evidence $\neq$ WEAK.
+
+\begin{center}
+\includegraphics[width=0.3\textwidth]{lesion_overlay.jpg}\hfill
+\includegraphics[width=0.3\textwidth]{vessel_overlay.jpg}\hfill
+\includegraphics[width=0.3\textwidth]{disc_overlay.jpg}
+\end{center}
+
+%----------------------------------------------------------------------
+\section{Quality gate \& plausibility}
+
+Hard rejects: wrong format, empty, $>20$~MB, corrupt decode, $<64\times64$.
+Plausibility failures (blank/white/noise/no dark rim/aspect $>4{:}1$) $\Rightarrow$ BAD/REJECT $\Rightarrow$ \textbf{RECAPTURE} (score capped at 25).
+
+\begin{tabularx}{\textwidth}{@{}l l l X@{}}
+\toprule
+\textbf{Overall} & \textbf{Status} & \textbf{Label} & \textbf{Triage} \\
+\midrule
+$<40$ & REJECT & BAD & RECAPTURE \\
+$40$--$50$ & REVIEW & BORDERLINE & HUMAN REVIEW \\
+$50$--$60$ & ACCEPT & BORDERLINE & HUMAN REVIEW \\
+$\ge60$ & ACCEPT & GOOD & Quality does not force review \\
+\bottomrule
+\end{tabularx}
+
+%----------------------------------------------------------------------
+\section{Grading, probabilities \& referable signal}
+
+Grades 0--4: No DR, Mild NPDR, Moderate NPDR, Severe NPDR, Proliferative DR.
+Predicted grade = argmax of temperature-scaled softmax.
+\textbf{P(referable)} = sum of probs for grades 2--4 (default triage driver).
+Energy score is returned but is \textbf{not} a triage gate.
+
+%----------------------------------------------------------------------
+\section{Uncertainty, OOD, domain shift, Grad-CAM}
+
+\begin{itemize}
+  \item Uncertainty (normalized entropy): $<0.5$ LOW; $0.5$--$0.8$ MEDIUM; $\ge0.8$ HIGH.
+  \item OOD (Mahalanobis percentile) \& domain (Euclidean percentile): $<0.90$ LOW; $0.90$--$0.99$ MEDIUM; $\ge0.99$ HIGH.
+  \item Grad-CAM: ResNet18 layer4 of image branch only --- not clinical MLP, not lesion map.
+\end{itemize}
+
+\begin{center}
+\includegraphics[width=0.3\textwidth]{fundus.jpg}\hfill
+\includegraphics[width=0.3\textwidth]{gradcam_overlay.jpg}\hfill
+\includegraphics[width=0.3\textwidth]{lesion_overlay.jpg}\\
+{\footnotesize\color{muted} Grad-CAM vs lesion overlay --- different signals.}
+\end{center}
+
+%----------------------------------------------------------------------
+\section{Triage decision rules}
+
+First matching rule wins. Default: \texttt{use\_referable\_probability: true}, threshold $0.5$.
+
+\begin{enumerate}
+  \item \textbf{RECAPTURE} --- quality BAD or REJECT.
+  \item \textbf{HUMAN REVIEW} --- uncertainty / OOD / domain HIGH.
+  \item \textbf{HUMAN REVIEW} --- quality BORDERLINE or uncertainty/OOD/domain MEDIUM.
+  \item \textbf{REFER TO OPHTHALMOLOGIST} --- $P(\mathrm{referable})\ge0.5$ and evidence $\neq$ WEAK.
+  \item \textbf{HUMAN REVIEW} --- $P(\mathrm{referable})\ge0.5$ but evidence WEAK.
+  \item \textbf{HUMAN REVIEW} --- argmax grade $\ge2$ but $P(\mathrm{referable})<0.5$.
+  \item \textbf{ROUTINE FOLLOW-UP} --- $P(\mathrm{referable})<0.5$ (not a medical clearance).
+\end{enumerate}
+
+%----------------------------------------------------------------------
+\section{Locked evaluation \& performance}
+
+Locked APTOS stratified hold-out (15\%, seed 42, $n=550$).
+
+\subsection{Default --- \texttt{grading\_fusion.pth}}
+Accuracy \textbf{79.27\%}; quadratic $\kappa$ \textbf{0.8503};
+referable sens \textbf{0.8789}; spec \textbf{0.9419}.
+
+\subsection{Opt-in weighted --- \texttt{grading\_fusion\_weighted.pth}}
+Accuracy \textbf{80.36\%}; $\kappa$ \textbf{0.8659};
+referable sens \textbf{0.8475}; spec \textbf{0.9602}.
+
+\subsection{Per-class (default)}
+\begin{tabularx}{\textwidth}{@{}l r r r r@{}}
+\toprule
+Class & Support & Precision & Recall & F1 \\
+\midrule
+0 No DR & 271 & 0.970 & 0.967 & 0.969 \\
+1 Mild & 56 & 0.523 & 0.607 & 0.562 \\
+2 Moderate & 150 & 0.774 & 0.687 & 0.728 \\
+3 Severe & 29 & 0.325 & 0.448 & 0.377 \\
+4 PDR & 44 & 0.571 & 0.545 & 0.558 \\
+\bottomrule
+\end{tabularx}
+
+Other: APTOS processed test Acc 77.8\% / $\kappa$ 0.850; ONNX parity 96.9\% on 32 images (off by default);
+Messidor blocked; 79 engineering tests (not clinical validation). Weakest classes: Mild and Severe.
+
+%----------------------------------------------------------------------
+\section{Website surfaces \& operator flow}
+
+\begin{itemize}
+  \item \textbf{Dashboard} --- counts, recent screenings, hold-out banner.
+  \item \textbf{New Screening} --- Patient $\to$ Image $\to$ Analysis $\to$ Results.
+  \item \textbf{History} --- search, PDF, CSV, delete.
+  \item \textbf{Audit / Monitoring} --- JSONL events; local PSI drift (research).
+  \item \textbf{Test Samples / About} --- bundled images; model status + metrics.
+\end{itemize}
+
+Result cards: DR grade, P(referable), confidence, quality, OOD/Domain.
+Tabs: Overview | Lesions \& anatomy | Explainability | Probabilities.
+Batch API ($\le32$) exists; SPA batch UI only partially complete.
+
+\begin{center}
+\includegraphics[width=0.32\textwidth]{01_dashboard.png}\hfill
+\includegraphics[width=0.32\textwidth]{05_history.png}\hfill
+\includegraphics[width=0.32\textwidth]{04_samples.png}
+\end{center}
+
+%----------------------------------------------------------------------
+\section{Storage, APIs, security \& config}
+
+\begin{itemize}
+  \item SQLite \texttt{data/db/screenings.db}; artifacts \texttt{outputs/screenings/}; PDFs \texttt{outputs/reports/}; audit JSONL.
+  \item Loopback demo: API key optional unless set / required / non-loopback bind.
+  \item CSP, frame deny, nosniff; path confinement; inference lock; optional PHI encryption.
+  \item Wired config: \texttt{triage.*}, \texttt{grading.checkpoint|tta|ensemble|use\_onnx}, \texttt{quality.*}, \texttt{security.*}.
+  \item YAML \texttt{disclaimer:} block is \textbf{not} live text --- use \texttt{DISCLAIMER} in \texttt{constants.py}.
+\end{itemize}
+
+%----------------------------------------------------------------------
+\section{Training, options \& revision checklist}
+
+\begin{itemize}
+  \item Locked split: \texttt{configs/splits.yaml} $\to$ \texttt{outputs/locked\_holdout.csv}.
+  \item Trainer: \texttt{scripts/train/train\_grading\_fusion\_weighted.py --class-weights auto}.
+  \item After model change: recompute OOD stats; run locked evaluation; refresh About metrics.
+\end{itemize}
+
+\subsection{Revision checklist}
+\begin{enumerate}
+  \item Decide goal: referable sensitivity vs accuracy/$\kappa$ vs latency.
+  \item Change one major knob at a time (checkpoint, triage threshold, TTA, ensemble).
+  \item Recompute \texttt{ood\_stats.npz} if grading features change.
+  \item Run \texttt{python scripts/tools/run\_locked\_evaluation.py}.
+  \item Run \texttt{pytest tests/ -q} and \texttt{smoke\_screen.py}.
+  \item Smoke website: good fundus, invalid sample (RECAPTURE), borderline case.
+  \item Confirm PDF + overlays; check About metrics banner.
+  \item Update evaluation docs if hold-out numbers changed.
+  \item Never silently claim clinical/regulatory readiness.
+\end{enumerate}
+
+\noindent\fcolorbox{teal}{soft}{\begin{minipage}{0.97\textwidth}
+\small\textbf{One-line builder summary.}
+RetinaScan AI takes patient fields + one fundus photo, runs quality $\to$ clinical features $\to$
+EvidenceAwareFusion grading $\to$ uncertainty/OOD $\to$ Grad-CAM $\to$ rule-based triage, then stores
+overlays, PDF, SQLite, and audit. Default model $\sim$79\% accuracy / $\kappa$ 0.85 / referable sens 0.88
+on the locked APTOS hold-out --- research metrics only.
+\end{minipage}}
+
+\vspace{1em}
+\begin{center}
+{\footnotesize\color{muted}
+End of Technical Review Handbook · RetinaScan AI · Research screening tool · Not a medical device}
+\end{center}
+
+\end{document}

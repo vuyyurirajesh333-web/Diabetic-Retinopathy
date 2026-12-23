@@ -1,0 +1,25 @@
+# RetinaScan AI — local demo stack (CPU-oriented).
+# The default image uses requirements.txt wheels; no GPU is requested here.
+# Inference and training inside the container run on CPU unless you add an
+# NVIDIA Container Toolkit runtime and CUDA-enabled PyTorch manually.
+#
+# Usage:
+#   docker compose up --build
+#   open http://127.0.0.1:8000
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      RETINASCAN_HOST: "0.0.0.0"
+      RETINASCAN_PORT: "8000"
+    volumes:
+      - ./models:/app/models
+      - ./data/db:/app/data/db
+      - ./outputs:/app/outputs
+      - ./samples:/app/samples
+    restart: unless-stopped

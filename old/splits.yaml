@@ -1,0 +1,24 @@
+# Locked data splits for RetinaScan AI (APTOS train.csv).
+# Used by training (hold-out exclusion), locked evaluation, and holdout manifest creation.
+
+grading_fusion:
+  source_labels: data/raw/aptos/train.csv
+  stratify_column: diagnosis
+  holdout:
+    test_size: 0.15
+    random_state: 42
+    manifest: outputs/locked_holdout.csv
+    # Rows: id_code, diagnosis — sorted by id_code
+  train_pool:
+    # Remaining 85% after holdout; used for model fitting.
+  validation:
+    # Carved from train_pool only (holdout never used for training or val).
+    test_size: 0.15
+    random_state: 42
+    stratify_column: diagnosis
+
+notes: |
+  Locked evaluation (`scripts/tools/run_locked_evaluation.py`) and
+  `scripts/data/create_validation_set.py` must use the same holdout parameters.
+  Weighted fusion training (`scripts/train/train_grading_fusion_weighted.py`)
+  excludes holdout IDs and validates on a stratified 15% slice of the train pool.

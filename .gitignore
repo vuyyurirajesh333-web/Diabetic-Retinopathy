@@ -14,8 +14,8 @@ build/
 .ipynb_checkpoints/
 
 # Data & outputs
-data/
-outputs/
+/data/
+/outputs/
 *.csv
 *.h5
 *.pkl
@@ -35,3 +35,18 @@ slprj/
 
 # Logs
 *.log
+
+# Kept on this computer only: trained weights, dataset photos, private or old local files
+*.pth
+models/old/
+samples/
+backups/
+tmp_screen.json
+.env
+*.exe
+old/docs/**/*.png
+old/docs/**/*.jpg
+old/docs/*.pdf
+old/checkpoint_comparison_holdout.json
+old/fairness_report.json
+old/onnx_parity.json
